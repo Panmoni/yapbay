@@ -118,9 +118,12 @@ function OfferDetailPage() {
   };
 
   // Updated handleDelete to use the hook
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!offer) return;
-    performDelete(offer.id); // Call the hook's delete function
+    await performDelete(offer.id);
+    // Close on every outcome, including offer_has_active_trades, which the
+    // hook reports with its own toast and no callback.
+    setIsDeleteDialogOpen(false);
   };
 
   const handleStartTrade = async () => {
