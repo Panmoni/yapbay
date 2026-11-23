@@ -7,20 +7,50 @@
 
 import type { AxiosError } from 'axios';
 
+// Mirrors the API's `ErrorCode` OpenAPI schema (ERROR_CODES in yapbay-api's
+// src/utils/appError.ts), in the same order. The API only appends codes, so
+// add new ones at the end of the API block. `unknown` is client-only: the
+// fallback when no envelope or status maps to a code.
 export type ApiErrorCode =
+  // 400 — request shape and values
   | 'validation_error'
-  | 'missing_idempotency_key'
-  | 'idempotency_key_conflict'
-  | 'resource_finalized'
-  | 'referenced_resource_missing'
-  | 'retry_conflict'
-  | 'conflict'
-  | 'invalid_value'
   | 'missing_field'
-  | 'not_found'
+  | 'invalid_value'
+  | 'invalid_amount'
+  | 'invalid_network'
+  | 'invalid_state_transition'
+  | 'missing_idempotency_key'
+  | 'invalid_idempotency_key'
+  // identity and access (mostly 401 / 403)
   | 'unauthorized'
   | 'forbidden'
-  | 'rate_limited'
+  | 'wallet_claim_missing'
+  | 'https_required'
+  | 'ip_blocked'
+  // 404
+  | 'not_found'
+  // 409 and domain rules
+  | 'conflict'
+  | 'idempotency_key_conflict'
+  | 'idempotency_request_in_progress'
+  | 'referenced_resource_missing'
+  | 'resource_finalized'
+  | 'retry_conflict'
+  | 'offer_unavailable'
+  | 'offer_has_active_trades'
+  | 'self_trade'
+  | 'trade_not_cancellable'
+  // 429
+  | 'rate_limit_exceeded'
+  // 5xx
+  | 'internal_error'
+  | 'response_validation_error'
+  | 'network_unavailable'
+  | 'prices_unavailable'
+  | 'service_unavailable'
+  // appended after the original set
+  | 'invalid_host'
+  // client-only fallback
   | 'unknown';
 
 export interface ApiIssue {
@@ -141,7 +171,7 @@ function statusToCode(status: number | undefined): ApiErrorCode | undefined {
     case 409:
       return 'conflict';
     case 429:
-      return 'rate_limited';
+      return 'rate_limit_exceeded';
     default:
       return undefined;
   }

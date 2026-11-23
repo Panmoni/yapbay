@@ -14,7 +14,7 @@ const FRIENDLY: Partial<Record<string, string>> = {
   referenced_resource_missing: 'A referenced item could not be found. Please refresh and retry.',
   retry_conflict: 'The system was busy. Please try again.',
   missing_idempotency_key: 'Internal: missing idempotency key. Please reload the page.',
-  rate_limited: 'You are sending requests too quickly. Please wait a moment.',
+  rate_limit_exceeded: 'You are sending requests too quickly. Please wait a moment.',
 };
 
 /**
