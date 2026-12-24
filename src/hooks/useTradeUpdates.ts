@@ -26,7 +26,7 @@ export function useTradeUpdates(tradeId: number) {
       });
 
       // Extract trade object from response - handle both old and new API response formats
-      const tradeData = (response.data as any).trade || response.data;
+      const tradeData = response.data.trade || (response.data as unknown as Trade);
 
       // Validate that we have a proper trade object
       if (!tradeData || typeof tradeData !== 'object') {

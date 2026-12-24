@@ -232,6 +232,7 @@ export class SolanaProgram implements SolanaProgramInterface {
         .accounts({
           buyer: buyer,
           escrow: escrowPDA,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
         } as any)
         .transaction();
 
@@ -305,6 +306,7 @@ export class SolanaProgram implements SolanaProgramInterface {
           arbitratorTokenAccount: arbitratorTokenAccount,
           sequentialEscrowTokenAccount: sequentialEscrowTokenAccount,
           tokenProgram: new PublicKey('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA'),
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
         } as any)
         .transaction();
 
