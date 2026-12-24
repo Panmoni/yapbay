@@ -40,7 +40,7 @@
     "@solana/spl-token": "^0.4.13",
     "@solana/web3.js": "^1.98.0",
     "@types/react-router-dom": "^5.3.3",
-    "axios": "^1.13.2",
+    "axios": "^1.21.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
@@ -51,17 +51,31 @@
     "next-themes": "^0.4.6",
     "react": "^18.0.0",
     "react-dom": "^18.0.0",
-    "react-router-dom": "^7.11.0",
+    "react-router-dom": "^7.18.5",
     "sonner": "^2.0.3",
     "tailwind-merge": "^3.0.2",
     "viem": "^2.26.5"
   },
   "overrides": {
-    "axios": "^1.13.2",
+    "axios": "^1.21.0",
     "bigint-buffer": "npm:bigint-buffer-fixed@^1.1.6",
-    "valibot": "^1.2.0",
+    "valibot": "^1.4.2",
     "@mysten/sui": {
-      "valibot": "^1.2.0"
+      "valibot": "^1.4.2"
+    },
+    "node-gyp": "^13.2.0",
+    "toml": "^5.0.1",
+    "jayson": "^5.1.0",
+    "i18next": "^26.3.4",
+    "es-toolkit": "^1.53.1",
+    "@dynamic-labs/wallet-book": {
+      "zod": "^4.6.6"
+    },
+    "@dynamic-labs/embedded-wallet-solana": {
+      "ws": "^8.23.0"
+    },
+    "@metamask/utils": {
+      "uuid": "^11.1.1"
     }
   },
   "devDependencies": {
@@ -79,12 +93,12 @@
     "eslint-plugin-react-refresh": "^0.4.19",
     "globals": "^15.15.0",
     "openapi-typescript": "^7.13.0",
-    "postcss": "^8.5.3",
+    "postcss": "^8.5.23",
     "rollup-plugin-visualizer": "^5.14.0",
     "tailwindcss": "^4.1.4",
     "typescript": "~5.7.2",
     "typescript-eslint": "^8.24.1",
-    "vite": "^6.4.1",
+    "vite": "^6.4.6",
     "vite-plugin-node-polyfills": "^0.23.0"
   }
 }
