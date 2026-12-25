@@ -71,7 +71,7 @@
     "@dynamic-labs/wallet-book": {
       "zod": "^4.6.6"
     },
-    "@dynamic-labs/embedded-wallet-solana": {
+    "viem": {
       "ws": "^8.23.0"
     },
     "@metamask/utils": {
