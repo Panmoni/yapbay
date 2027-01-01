@@ -32,10 +32,18 @@ export interface WalletConnector {
   readonly isWalletConnect: boolean;
 }
 
+/** What Dynamic's MetaMask connector also has. Its public type leaves some of these out. */
+interface MetaMaskConnector extends WalletConnector {
+  init(): Promise<void>;
+  initEventListener(): void;
+  setupEventListeners(): void;
+  teardownEventListeners(): void;
+}
+
 /**
  * Wallets whose own `disconnect` event Dynamic forwards. They are left out because their
  * wallet-standard account list can also empty on an account switch, and Dynamic answers that by
- * reconnecting. MetaMask is not here: Dynamic stops listening to it after the first logout.
+ * reconnecting. MetaMask is not here: see `watchMetaMask`.
  */
 const REPORTED_BY_DYNAMIC = ['Phantom', 'Solflare', 'Backpack'];
 
@@ -60,6 +68,29 @@ function watchStandardWallet(wallet: StandardWallet, onDisconnect: () => void): 
     // A change of chains or features carries no account list.
     if (accounts && isDisconnect(accounts.length)) onDisconnect();
   });
+}
+
+/**
+ * Dynamic forwards MetaMask's disconnect as the connector's own `disconnect` event, but attaches the
+ * listener only once: never if MetaMask was still loading (a page reload), and not again after a
+ * logout removed it. So attach it again. The wallet-standard registry is no help, because Dynamic
+ * connects a private MetaMask wallet that is not in it.
+ */
+function watchMetaMask(connector: MetaMaskConnector): Unsubscribe {
+  let stopped = false;
+  const attach = async () => {
+    await connector.init(); // Only waits if MetaMask has loaded already.
+    if (stopped) return;
+    // Use up Dynamic's one attempt first, so that it can't add a second listener later.
+    connector.initEventListener();
+    connector.teardownEventListeners();
+    connector.setupEventListeners();
+  };
+  attach().catch(err => console.error('Failed to watch MetaMask for a disconnect:', err));
+  // The listener belongs to the connector, which removes it on logout.
+  return () => {
+    stopped = true;
+  };
 }
 
 /**
@@ -107,7 +138,8 @@ function watchWalletConnect(
 }
 
 /**
- * Call `onDisconnect` when the connected wallet drops yapbay and Dynamic doesn't say so.
+ * Call `onDisconnect` when the connected wallet drops yapbay and Dynamic doesn't say so. MetaMask is
+ * the exception: it makes the connector emit `disconnect`, which the caller must listen for.
  * `standardWallets` are the wallets registered in the page. Returns the unsubscribe function.
  */
 export function watchWalletDisconnect(
@@ -117,6 +149,7 @@ export function watchWalletDisconnect(
   onDisconnect: () => void
 ): Unsubscribe {
   if (connector.isWalletConnect) return watchWalletConnect(connector, address, onDisconnect);
+  if (connector.name === 'MetaMask') return watchMetaMask(connector as MetaMaskConnector);
   if (REPORTED_BY_DYNAMIC.includes(connector.name)) return () => {};
   // Dynamic names a wallet-standard connector after its wallet.
   const wallet = standardWallets.find(({ name }) => name === connector.name);

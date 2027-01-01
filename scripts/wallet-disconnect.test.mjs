@@ -100,11 +100,67 @@ test('wallets that Dynamic reports itself, or that are not registered, are left 
   watch(connectorFor('Missing'), []).stop();
 });
 
-test('MetaMask is watched, because Dynamic stops reporting it after a logout', () => {
-  const { wallet, change } = standardWallet('MetaMask', [{}]);
-  const { calls } = watch(connectorFor('MetaMask'), [wallet]);
+// A connector that handles its listener as Dynamic's MetaMask connector does. `wallet` is private to
+// it, and there is none until `init` has run.
+function metaMask() {
+  const { wallet, events, change } = standardWallet('MetaMask', [{}]);
+  const calls = { count: 0 };
+  let loaded = false;
+  let didSetup = false;
+  const connector = {
+    ...connectorFor('MetaMask'),
+    init: async () => {
+      loaded = true;
+    },
+    initEventListener() {
+      if (didSetup) return;
+      didSetup = true;
+      connector.setupEventListeners();
+    },
+    setupEventListeners() {
+      if (!loaded) return;
+      const off = wallet.features['standard:events'].on('change', ({ accounts }) => {
+        if (accounts?.length === 0) calls.count++;
+      });
+      connector.teardownEventListeners = off;
+    },
+    teardownEventListeners() {},
+  };
+  return { connector, events, change, calls };
+}
+
+test('MetaMask: a disconnect is reported when Dynamic set up before MetaMask loaded', async () => {
+  const { connector, events, change, calls } = metaMask();
+  connector.initEventListener();
+  assert.equal(events.listenerCount('change'), 0);
+  watch(connector, [standardWallet('MetaMask').wallet]);
+  await settle();
+  assert.equal(calls.count, 0);
   change({ accounts: [] });
   assert.equal(calls.count, 1);
+});
+
+test('MetaMask: a disconnect is reported once, also after a logout and a new login', async () => {
+  const { connector, events, change, calls } = metaMask();
+  watch(connector);
+  await settle();
+  connector.initEventListener();
+  assert.equal(events.listenerCount('change'), 1);
+
+  connector.teardownEventListeners(); // What Dynamic does on logout.
+  connector.initEventListener();
+  assert.equal(events.listenerCount('change'), 0);
+  watch(connector);
+  await settle();
+  change({ accounts: [] });
+  assert.equal(calls.count, 1);
+});
+
+test('MetaMask: nothing is attached if it loads after unsubscribing', async () => {
+  const { connector, events } = metaMask();
+  watch(connector).stop();
+  await settle();
+  assert.equal(events.listenerCount('change'), 0);
 });
 
 test('WalletConnect: deleting the current session is a disconnect, another one is not', async () => {
