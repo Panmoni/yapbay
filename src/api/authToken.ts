@@ -10,6 +10,12 @@ export function readStoredToken(): string | null {
   return localStorage.getItem(AUTH_TOKEN_KEY);
 }
 
+/** Whether a request's Authorization header still matches the stored token: false after a logout. */
+export function isCurrentAuthorization(authorization: unknown): boolean {
+  const token = readStoredToken();
+  return (authorization || undefined) === (token ? `Bearer ${token}` : undefined);
+}
+
 export function storeToken(headers: DefaultHeaders, token: string): void {
   headers['Authorization'] = `Bearer ${token}`;
   localStorage.setItem(AUTH_TOKEN_KEY, token);

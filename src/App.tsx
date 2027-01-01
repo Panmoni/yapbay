@@ -65,8 +65,9 @@ function App() {
 
   // A disconnect made in the wallet itself. Dynamic keeps its session alive in that case, and would
   // hand the same token back on the next page load, so end the session too.
-  // Limits of the SDK: WalletConnect and generic wallet-standard wallets may not report a
-  // disconnect, and a disconnect the SDK makes itself (a rejected wallet link) looks the same here.
+  // Limits of the SDK: generic wallet-standard wallets never report a disconnect, WalletConnect and
+  // Phantom's mobile redirect may not, and a disconnect the SDK makes itself (a rejected wallet
+  // link) looks the same here. Ending the session can also make the wallet ask to reconnect.
   useWalletConnectorEvent(primaryWallet?.connector, 'disconnect', () => {
     clearAuthToken();
     // Logging out can disconnect the wallet, which fires this event again for the same session.

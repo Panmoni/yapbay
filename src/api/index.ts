@@ -12,7 +12,7 @@ import type {
 } from '../types';
 import { assertIdempotencyKey } from './idempotency';
 import { toApiError } from './errors';
-import { clearToken, readStoredToken, storeToken } from './authToken';
+import { clearToken, isCurrentAuthorization, readStoredToken, storeToken } from './authToken';
 
 export { newIdempotencyKey } from './idempotency';
 export { ApiError, toApiError, issuesByField } from './errors';
@@ -83,6 +83,9 @@ api.interceptors.response.use(
       cfg._retried = true;
       const waitMs = (apiErr.retryAfter ?? 1) * 1000;
       await new Promise((r) => setTimeout(r, waitMs));
+      // The config still carries the token it was first sent with. Don't replay it after a logout,
+      // or as another user.
+      if (!isCurrentAuthorization(cfg.headers.Authorization)) return Promise.reject(apiErr);
       return api.request(cfg);
     }
 

@@ -2,7 +2,12 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import axios from 'axios';
-import { clearToken, readStoredToken, storeToken } from '../src/api/authToken.ts';
+import {
+  clearToken,
+  isCurrentAuthorization,
+  readStoredToken,
+  storeToken,
+} from '../src/api/authToken.ts';
 
 let api;
 let store;
@@ -46,4 +51,14 @@ test('clearing twice, or with nothing stored, is harmless', () => {
   clearToken(api.defaults.headers.common);
   clearToken(api.defaults.headers.common);
   assert.equal(store.has('jwt_token'), false);
+});
+
+test('a request sent before a logout or a new login no longer matches the stored token', () => {
+  assert.equal(isCurrentAuthorization(undefined), true);
+  storeToken(api.defaults.headers.common, 'abc');
+  assert.equal(isCurrentAuthorization('Bearer abc'), true);
+  clearToken(api.defaults.headers.common);
+  assert.equal(isCurrentAuthorization('Bearer abc'), false);
+  storeToken(api.defaults.headers.common, 'other-user');
+  assert.equal(isCurrentAuthorization('Bearer abc'), false);
 });
