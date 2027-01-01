@@ -1,9 +1,13 @@
-import { useState, useEffect, lazy, Suspense } from 'react';
-import { useDynamicContext, getAuthToken } from '@dynamic-labs/sdk-react-core';
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import {
+  useDynamicContext,
+  useWalletConnectorEvent,
+  getAuthToken,
+} from '@dynamic-labs/sdk-react-core';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import Header from './Header';
 import Footer from './Footer';
-import { getAccount, setAuthToken } from './api';
+import { clearAuthToken, getAccount, setAuthToken } from './api';
 import { Account } from './api';
 import Container from '@/components/Shared/Container';
 import { Toaster } from 'sonner';
@@ -43,8 +47,25 @@ const PageLoader = () => (
 );
 
 function App() {
-  const { primaryWallet } = useDynamicContext();
+  const { primaryWallet, handleLogOut } = useDynamicContext();
   const [account, setAccount] = useState<Account | null>(null);
+  const isLoggingOut = useRef(false);
+
+  // A disconnect made in the wallet itself. Dynamic keeps its session alive in that case, and would
+  // hand the same token back on the next page load, so end the session too.
+  useWalletConnectorEvent(primaryWallet?.connector, 'disconnect', async () => {
+    clearAuthToken();
+    // Logging out can disconnect the wallet, which fires this event again.
+    if (isLoggingOut.current || !getAuthToken()) return;
+    isLoggingOut.current = true;
+    try {
+      await handleLogOut();
+    } catch (err) {
+      console.error('Failed to log out after wallet disconnect:', err);
+    } finally {
+      isLoggingOut.current = false;
+    }
+  });
 
   useEffect(() => {
     if (primaryWallet) {
@@ -76,7 +97,7 @@ function App() {
       };
       getUserData();
     } else {
-      // User has disconnected their wallet
+      // No wallet: disconnected, or the page is still loading. Don't clear the login token here.
       setAccount(null);
 
       // Dispatch event for logout as well
