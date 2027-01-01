@@ -49,22 +49,29 @@ const PageLoader = () => (
 function App() {
   const { primaryWallet, handleLogOut } = useDynamicContext();
   const [account, setAccount] = useState<Account | null>(null);
-  const isLoggingOut = useRef(false);
+  const endedToken = useRef<string | undefined>(undefined);
 
-  // A disconnect made in the wallet itself. Dynamic keeps its session alive in that case, and would
-  // hand the same token back on the next page load, so end the session too.
-  useWalletConnectorEvent(primaryWallet?.connector, 'disconnect', async () => {
+  const logOut = async () => {
+    endedToken.current = getAuthToken();
+    // Dynamic fires `onLogout` only after a network call, so don't wait for it to drop the token.
     clearAuthToken();
-    // Logging out can disconnect the wallet, which fires this event again.
-    if (isLoggingOut.current || !getAuthToken()) return;
-    isLoggingOut.current = true;
     try {
       await handleLogOut();
     } catch (err) {
-      console.error('Failed to log out after wallet disconnect:', err);
-    } finally {
-      isLoggingOut.current = false;
+      endedToken.current = undefined;
+      console.error('Failed to log out:', err);
     }
+  };
+
+  // A disconnect made in the wallet itself. Dynamic keeps its session alive in that case, and would
+  // hand the same token back on the next page load, so end the session too.
+  // Limits of the SDK: WalletConnect and generic wallet-standard wallets may not report a
+  // disconnect, and a disconnect the SDK makes itself (a rejected wallet link) looks the same here.
+  useWalletConnectorEvent(primaryWallet?.connector, 'disconnect', () => {
+    clearAuthToken();
+    // Logging out can disconnect the wallet, which fires this event again for the same session.
+    const token = getAuthToken();
+    if (token && token !== endedToken.current) void logOut();
   });
 
   useEffect(() => {
@@ -108,7 +115,7 @@ function App() {
   return (
     <Router>
       <div className="app">
-        <Header isLoggedIn={!!primaryWallet} account={account} />
+        <Header isLoggedIn={!!primaryWallet} account={account} onLogOut={logOut} />
         <main className="main-content">
           <Container>
             <Suspense fallback={<PageLoader />}>
