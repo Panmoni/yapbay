@@ -3,8 +3,7 @@
 #
 # Strategy: invoke yapbay-api's pure dump-openapi.ts (no DB/server required)
 # to produce the spec, snapshot it for drift detection, then run
-# openapi-typescript via npx (run from /tmp because the project's package.json
-# has an `npm:`-aliased override that older npms fail to parse).
+# openapi-typescript via npx from /tmp, outside this project's own dependencies.
 #
 # Requires: yapbay-api checked out at ../yapbay-api with deps installed.
 

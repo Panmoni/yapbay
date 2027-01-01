@@ -1,5 +1,5 @@
 # Build stage
-FROM node:20-alpine AS builder
+FROM node:22-alpine AS builder
 
 # Install git for version generation
 RUN apk add --no-cache git
@@ -7,36 +7,32 @@ RUN apk add --no-cache git
 # Set working directory
 WORKDIR /app
 
-# Copy package files and scripts (needed for postinstall)
-COPY package*.json ./
-COPY scripts/ ./scripts/
+# Copy the manifest and lockfile
+COPY package.json pnpm-lock.yaml ./
 
-# Configure npm for better reliability in container builds
-RUN npm config set fetch-timeout 600000 && \
-    npm config set fetch-retries 10 && \
-    npm config set fetch-retry-mintimeout 20000 && \
-    npm config set fetch-retry-maxtimeout 120000 && \
-    npm config set progress true && \
-    npm config set loglevel verbose
+# Retry slow registry downloads instead of failing the build
+ENV npm_config_fetch_timeout=600000 \
+    npm_config_fetch_retries=10 \
+    npm_config_fetch_retry_mintimeout=20000 \
+    npm_config_fetch_retry_maxtimeout=120000
 
-# Install dependencies. The cache mount persists ~/.npm across container
-# builds so the ~1000 tarballs are only downloaded once per machine — a
-# rebuild after `npm i` lockfile-only changes drops from ~6m to ~30s.
-# `sharing=locked` serializes concurrent builds against the same cache.
-RUN --mount=type=cache,target=/root/.npm,sharing=shared \
-    echo "Starting npm ci at $(date)..." && \
-    npm ci --loglevel=info --progress=true && \
-    echo "npm ci completed at $(date)"
+# Corepack installs the pnpm version that package.json pins
+RUN corepack enable
+
+# Install dependencies. The cache mount keeps the pnpm store across container
+# builds, so each package is downloaded once per machine.
+RUN --mount=type=cache,target=/pnpm/store,sharing=shared \
+    pnpm install --frozen-lockfile --store-dir=/pnpm/store
 
 # Copy application source and environment files
 COPY . .
 COPY .env.production .env
 
 # Build the application
-RUN npm run build
+RUN pnpm run build
 
 # Production stage
-FROM node:20-alpine
+FROM node:22-alpine
 
 WORKDIR /app
 

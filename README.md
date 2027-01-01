@@ -158,6 +158,16 @@ We envision a world free from large-scale oppressive forces such as nation-state
 
 ## Development
 
+Node 22 (`.nvmrc`) and the pnpm version pinned in `package.json`. With Corepack:
+
+```bash
+corepack enable
+pnpm install
+pnpm dev
+```
+
+Dependency install scripts are off. To allow one, move the package from `pnpm.ignoredBuiltDependencies` to `pnpm.onlyBuiltDependencies` in `package.json`. Ship with `pnpm run deploy`: plain `pnpm deploy` is a different, built-in pnpm command.
+
 ### Claude Code Hooks
 
 This repo ships with [Claude Code](https://docs.claude.com/en/docs/claude-code) hooks in [.claude/](.claude/) that add automated guardrails when working with the Claude Code CLI. Configuration is in [.claude/settings.json](.claude/settings.json); hook scripts live in [.claude/hooks/](.claude/hooks/).
@@ -167,7 +177,7 @@ This repo ships with [Claude Code](https://docs.claude.com/en/docs/claude-code) 
 - **`log-commands.sh`** — appends every Bash command Claude runs to `.claude/command-log.txt` (gitignored) with timestamps.
 - **`post-edit-checks.sh`** — after editing any `.ts`/`.tsx` file, runs `eslint --fix` on the touched file and `tsc -b --noEmit` project-wide, tailing output. Non-blocking so diagnostics flow back to Claude as feedback.
 
-Requirements: `jq` on `PATH`, plus `npm install` for `eslint` and `typescript`. To bypass a blocked command, run it in a normal shell outside of Claude.
+Requirements: `jq` on `PATH`, plus `pnpm install` for `eslint` and `typescript`. To bypass a blocked command, run it in a normal shell outside of Claude.
 
 ## Community
 

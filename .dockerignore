@@ -2,9 +2,9 @@
 node_modules
 npm-debug.log
 yarn-error.log
-# Note: package-lock.json is needed for npm ci, so don't exclude it
+# Note: pnpm-lock.yaml is needed for pnpm install, so don't exclude it
 yarn.lock
-pnpm-lock.yaml
+package-lock.json
 
 # Build outputs
 dist
