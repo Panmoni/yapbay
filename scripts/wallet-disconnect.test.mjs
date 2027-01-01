@@ -91,11 +91,20 @@ test('only the connected wallet is watched, and not after unsubscribing', () => 
 });
 
 test('wallets that Dynamic reports itself, or that are not registered, are left alone', () => {
-  const phantom = standardWallet('Phantom', [{}]);
-  const { calls } = watch(connectorFor('Phantom'), [phantom.wallet]);
-  phantom.change({ accounts: [] });
-  assert.equal(calls.count, 0);
+  for (const name of ['Phantom', 'Solflare', 'Backpack']) {
+    const { wallet, change } = standardWallet(name, [{}]);
+    const { calls } = watch(connectorFor(name), [wallet]);
+    change({ accounts: [] });
+    assert.equal(calls.count, 0, name);
+  }
   watch(connectorFor('Missing'), []).stop();
+});
+
+test('MetaMask is watched, because Dynamic stops reporting it after a logout', () => {
+  const { wallet, change } = standardWallet('MetaMask', [{}]);
+  const { calls } = watch(connectorFor('MetaMask'), [wallet]);
+  change({ accounts: [] });
+  assert.equal(calls.count, 1);
 });
 
 test('WalletConnect: deleting the current session is a disconnect, another one is not', async () => {
@@ -107,8 +116,11 @@ test('WalletConnect: deleting the current session is a disconnect, another one i
   await settle();
   client.emit('session_delete', { topic: 'old' });
   assert.equal(calls.count, 0);
+  assert.equal(connector.session.topic, 'now');
   client.emit('session_delete', { topic: 'now' });
   assert.equal(calls.count, 1);
+  // Otherwise Dynamic tries to end it again, fails, and blocks the next login.
+  assert.equal(connector.session, undefined);
 });
 
 test('WalletConnect: after a reload the session is found by address', async () => {

@@ -33,11 +33,11 @@ export interface WalletConnector {
 }
 
 /**
- * Wallets with their own Dynamic connector, which does report a disconnect. They are left out
- * because their wallet-standard account list can also empty on an account switch, and Dynamic
- * answers that by reconnecting.
+ * Wallets whose own `disconnect` event Dynamic forwards. They are left out because their
+ * wallet-standard account list can also empty on an account switch, and Dynamic answers that by
+ * reconnecting. MetaMask is not here: Dynamic stops listening to it after the first logout.
  */
-const REPORTED_BY_DYNAMIC = ['Phantom', 'Solflare', 'Backpack', 'MetaMask'];
+const REPORTED_BY_DYNAMIC = ['Phantom', 'Solflare', 'Backpack'];
 
 /**
  * Tells a disconnect from a wallet that was never connected: true only when the account list goes
@@ -88,8 +88,12 @@ function watchWalletConnect(
         )
         .map(({ topic }) => topic);
       const listener = ({ topic }: { topic: string }) => {
-        const current = (connector as { session?: { topic: string } }).session?.topic;
-        if (current ? topic === current : topics.includes(topic)) onDisconnect();
+        const dynamic = connector as { session?: { topic: string } };
+        if (dynamic.session ? topic !== dynamic.session.topic : !topics.includes(topic)) return;
+        // The session is already gone. Dynamic would fail to end it again on logout, keep it, and
+        // then refuse a new login with this wallet until the page reloads.
+        dynamic.session = undefined;
+        onDisconnect();
       };
       client.on('session_delete', listener);
       stop = () => client.off('session_delete', listener);

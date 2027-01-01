@@ -67,9 +67,9 @@ function App() {
 
   // A disconnect made in the wallet itself. Dynamic keeps its session alive in that case, and would
   // hand the same token back on the next page load, so end the session too.
-  // Limits: Phantom's mobile redirect never reports a disconnect, and a disconnect the SDK makes
-  // itself (a rejected wallet link) looks the same here. Ending the session can also make the wallet
-  // ask to reconnect.
+  // Limits: Phantom's mobile redirect never reports a disconnect, one made while yapbay is closed can
+  // be missed, and one the SDK makes itself (a rejected wallet link) looks the same here. Ending the
+  // session can also make the wallet ask to reconnect.
   const onWalletDisconnect = () => {
     clearAuthToken();
     // Logging out can disconnect the wallet, which reports it again for the same session.
