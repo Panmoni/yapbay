@@ -1,4 +1,5 @@
-// Run with Node 22.18 or later: node --test src/utils/webVitals.test.ts
+// Run with Node 22.18 or later: node --test src/utils/webVitals-test.ts
+// Not named *.test.ts: tools that see that name run it with Jest, which this repo does not have.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Metric } from 'web-vitals';
@@ -48,5 +49,6 @@ test('dev logs the metric and never sends it, even with a URL', t => {
   createReporter({ dev: true, url: 'https://vitals.example/collect' })?.(metric);
 
   assert.equal(log.mock.callCount(), 1);
+  assert.deepEqual(log.mock.calls[0].arguments, ['[web-vitals] LCP', 1200, 'good']);
   assert.equal(sendBeacon.mock.callCount(), 0);
 });
