@@ -166,14 +166,14 @@ pnpm install
 pnpm dev
 ```
 
-Dependency install scripts are off. To allow one, move the package from `pnpm.ignoredBuiltDependencies` to `pnpm.onlyBuiltDependencies` in `package.json`. Ship with `pnpm run deploy`: plain `pnpm deploy` is a different, built-in pnpm command.
+Dependency install scripts are off, in `.npmrc` and in `package.json`. To allow one, move the package from `pnpm.ignoredBuiltDependencies` to `pnpm.onlyBuiltDependencies` in `package.json`, and lift `ignore-scripts` in `.npmrc`. New package versions must be 7 days old (`pnpm-workspace.yaml`). Ship with `pnpm run deploy`: plain `pnpm deploy` is a different, built-in pnpm command.
 
 ### Claude Code Hooks
 
 This repo ships with [Claude Code](https://docs.claude.com/en/docs/claude-code) hooks in [.claude/](.claude/) that add automated guardrails when working with the Claude Code CLI. Configuration is in [.claude/settings.json](.claude/settings.json); hook scripts live in [.claude/hooks/](.claude/hooks/).
 
 - **`block-dangerous.sh`** — blocks destructive Bash commands before they run (`rm -rf`, `git reset --hard`, `git push --force`, `curl|sh`, `podman pod rm`, `systemctl stop/disable yapbay-vite`, `dd of=/dev/*`, etc.).
-- **`protect-files.sh`** — blocks edits to secrets and generated artifacts: `.env*`, `jwt.txt`, `jwt2.txt`, `package-lock.json`, `*.pem`, `*.key`, `commit.txt`, `stats.html`, `Containerfile`.
+- **`protect-files.sh`** — blocks edits to secrets and generated artifacts: `.env*`, `jwt.txt`, `jwt2.txt`, `pnpm-lock.yaml`, `package-lock.json`, `*.pem`, `*.key`, `commit.txt`, `stats.html`, `Containerfile`.
 - **`log-commands.sh`** — appends every Bash command Claude runs to `.claude/command-log.txt` (gitignored) with timestamps.
 - **`post-edit-checks.sh`** — after editing any `.ts`/`.tsx` file, runs `eslint --fix` on the touched file and `tsc -b --noEmit` project-wide, tailing output. Non-blocking so diagnostics flow back to Claude as feedback.
 

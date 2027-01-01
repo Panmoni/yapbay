@@ -12,6 +12,7 @@ protected_patterns=(
   '.*\.pem$'
   '.*\.key$'
   '(^|/)package-lock\.json$'
+  '(^|/)pnpm-lock\.yaml$'
   '(^|/)yarn\.lock$'
   '(^|/)\.npmrc$'
   '(^|/)commit\.txt$'

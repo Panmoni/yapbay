@@ -7,8 +7,8 @@ RUN apk add --no-cache git
 # Set working directory
 WORKDIR /app
 
-# Copy the manifest and lockfile
-COPY package.json pnpm-lock.yaml ./
+# Copy the manifest, lockfile and pnpm settings
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 
 # Retry slow registry downloads instead of failing the build
 ENV npm_config_fetch_timeout=600000 \
