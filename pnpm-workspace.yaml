@@ -1,0 +1,2 @@
+# Only resolve package versions that are at least 7 days old (in minutes).
+minimumReleaseAge: 10080

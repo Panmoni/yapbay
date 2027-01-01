@@ -3,18 +3,21 @@
   "private": true,
   "version": "0.2.0",
   "type": "module",
+  "packageManager": "pnpm@10.34.10+sha512.d3f54fd81d194586d220d5aeb3989e627aa3cd0ad8a26162bae2a4a6e0a4178d5e99056d8d33f63034b0633da942c7f59f843baba3716a9837a826c9aaa01e4a",
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "generate-version": "node scripts/generate-version.js",
     "test-rpc": "node scripts/test-helius-rpc.js",
-    "postinstall": "node scripts/remove-node-gyp.js",
     "dev": "vite",
-    "build": "npm run generate-version && tsc -b && vite build",
+    "build": "pnpm run generate-version && tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
     "build-image": "podman build --network=host -f Containerfile -t localhost/yapbay-vite:latest .",
     "create-pod": "podman pod exists yapbay-vite || podman pod create --name yapbay-vite --network host",
     "start-app": "podman container exists yapbay-app || podman run -d --name yapbay-app --pod yapbay-vite --mount type=bind,source=$(pwd)/.env,target=/app/.env,ro localhost/yapbay-vite:latest",
-    "deploy": "npm run build && npm run build-image && systemctl --user stop yapbay-vite.service && systemctl --user start yapbay-vite.service",
+    "deploy": "pnpm run build && pnpm run build-image && systemctl --user stop yapbay-vite.service && systemctl --user start yapbay-vite.service",
     "stop-pod": "podman pod stop yapbay-vite",
     "logs": "journalctl --user -u yapbay-vite.service -f",
     "clean": "podman pod stop yapbay-vite && podman pod rm -f yapbay-vite",
@@ -56,28 +59,6 @@
     "tailwind-merge": "^3.0.2",
     "viem": "^2.26.5"
   },
-  "overrides": {
-    "axios": "^1.21.0",
-    "bigint-buffer": "npm:bigint-buffer-fixed@^1.1.6",
-    "valibot": "^1.4.2",
-    "@mysten/sui": {
-      "valibot": "^1.4.2"
-    },
-    "node-gyp": "^13.2.0",
-    "toml": "^5.0.1",
-    "jayson": "^5.1.0",
-    "i18next": "^26.3.4",
-    "es-toolkit": "^1.53.1",
-    "@dynamic-labs/wallet-book": {
-      "zod": "^4.6.6"
-    },
-    "viem": {
-      "ws": "^8.23.0"
-    },
-    "@metamask/utils": {
-      "uuid": "^11.1.1"
-    }
-  },
   "devDependencies": {
     "@eslint/js": "^9.21.0",
     "@tailwindcss/vite": "^4.1.4",
@@ -100,5 +81,29 @@
     "typescript-eslint": "^8.24.1",
     "vite": "^6.4.6",
     "vite-plugin-node-polyfills": "^0.23.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "axios": "^1.21.0",
+      "bigint-buffer": "npm:bigint-buffer-fixed@^1.1.6",
+      "valibot": "^1.4.2",
+      "@mysten/sui>valibot": "^1.4.2",
+      "node-gyp": "^13.2.0",
+      "toml": "^5.0.1",
+      "jayson": "^5.1.0",
+      "i18next": "^26.3.4",
+      "es-toolkit": "^1.53.1",
+      "@dynamic-labs/wallet-book>zod": "^4.6.6",
+      "viem>ws": "^8.23.0",
+      "@metamask/utils>uuid": "^11.1.1"
+    },
+    "onlyBuiltDependencies": [],
+    "ignoredBuiltDependencies": [
+      "bigint-buffer-fixed",
+      "bufferutil",
+      "esbuild",
+      "protobufjs",
+      "utf-8-validate"
+    ]
   }
 }

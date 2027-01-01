@@ -1,6 +1,6 @@
 /**
  * Test script for Network Registry functionality
- * Run with: npm run dev (in browser console) or create a test component
+ * Run with: pnpm dev (in browser console) or create a test component
  */
 
 import { networkRegistry, NetworkType } from './index.js';

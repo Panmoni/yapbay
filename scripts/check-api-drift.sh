@@ -10,6 +10,6 @@ bash "$REPO_ROOT/scripts/gen-api-types.sh"
 
 if ! git -C "$REPO_ROOT" diff --exit-code openapi.snapshot.json src/types/api.generated.ts; then
   echo
-  echo "API types drifted. Run 'npm run gen:api-types' and commit." >&2
+  echo "API types drifted. Run 'pnpm run gen:api-types' and commit." >&2
   exit 1
 fi

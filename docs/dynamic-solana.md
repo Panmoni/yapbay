@@ -9,7 +9,7 @@ The `@dynamic-labs/solana-extension` integrates your application with the `@sola
 To install the Solana extension, run the following command:
 
 ```
-npm install @dynamic-labs/solana-extension
+pnpm add @dynamic-labs/solana-extension
 ```
 
 ### Setup
