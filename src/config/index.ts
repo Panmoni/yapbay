@@ -3,6 +3,7 @@ export const config = {
   apiUrl: import.meta.env.VITE_API_URL,
   dynamicSdkId: import.meta.env.VITE_DYNAMIC_ENV_ID,
   arbitratorAddress: import.meta.env.VITE_ARBITRATOR_ADDRESS,
+  webVitalsUrl: import.meta.env.VITE_WEB_VITALS_URL,
 
   // Network configurations
   networks: {

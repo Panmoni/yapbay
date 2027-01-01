@@ -158,6 +158,10 @@ We envision a world free from large-scale oppressive forces such as nation-state
 
 ## Development
 
+### Web Vitals
+
+The app measures LCP, INP and CLS. In dev, each one logs to the browser console as `[web-vitals] …`. In production, set `VITE_WEB_VITALS_URL` at build time to send each metric there as a JSON body with `navigator.sendBeacon`; leave it unset to send nothing.
+
 ### Claude Code Hooks
 
 This repo ships with [Claude Code](https://docs.claude.com/en/docs/claude-code) hooks in [.claude/](.claude/) that add automated guardrails when working with the Claude Code CLI. Configuration is in [.claude/settings.json](.claude/settings.json); hook scripts live in [.claude/hooks/](.claude/hooks/).

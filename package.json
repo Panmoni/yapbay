@@ -54,7 +54,8 @@
     "react-router-dom": "^7.18.5",
     "sonner": "^2.0.3",
     "tailwind-merge": "^3.0.2",
-    "viem": "^2.26.5"
+    "viem": "^2.26.5",
+    "web-vitals": "^6.2.3"
   },
   "overrides": {
     "axios": "^1.21.0",
