@@ -1,0 +1,135 @@
+// Run: node --test scripts/wallet-disconnect.test.mjs
+import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+import { test } from 'node:test';
+import { createDisconnectDetector, watchWalletDisconnect } from '../src/utils/walletDisconnect.ts';
+
+const ADDRESS = 'Addr1';
+
+// A wallet-standard wallet whose account list the test controls.
+function standardWallet(name, accounts = []) {
+  const events = new EventEmitter();
+  const wallet = {
+    name,
+    accounts,
+    features: {
+      'standard:events': {
+        on: (event, listener) => {
+          events.on(event, listener);
+          return () => events.off(event, listener);
+        },
+      },
+    },
+  };
+  return { wallet, events, change: properties => events.emit('change', properties) };
+}
+
+function watch(connector, wallets = []) {
+  const calls = { count: 0 };
+  const stop = watchWalletDisconnect(connector, ADDRESS, wallets, () => calls.count++);
+  return { calls, stop };
+}
+
+const connectorFor = name => ({ name, isWalletConnect: false });
+
+// A WalletConnect connector, with the client on its class as Dynamic has it.
+function walletConnect({ sessions = [], session } = {}) {
+  const client = new EventEmitter();
+  client.session = { getAll: () => sessions };
+  class Connector {
+    static signClientPromise = Promise.resolve(client);
+    name = 'Some Mobile Wallet';
+    isWalletConnect = true;
+    session = session;
+  }
+  return { client, connector: new Connector() };
+}
+const wcSession = (topic, address = ADDRESS) => ({
+  topic,
+  namespaces: { solana: { accounts: [`solana:genesis:${address}`] } },
+});
+const settle = () => new Promise(resolve => setImmediate(resolve));
+
+test('detector: only going from an account to none is a disconnect', () => {
+  const connected = createDisconnectDetector(1);
+  assert.equal(connected(2), false);
+  assert.equal(connected(0), true);
+  assert.equal(connected(0), false);
+
+  const pageLoad = createDisconnectDetector(0);
+  assert.equal(pageLoad(0), false);
+  assert.equal(pageLoad(1), false);
+  assert.equal(pageLoad(0), true);
+});
+
+test('a wallet-standard wallet that drops its last account is a disconnect', () => {
+  const { wallet, change } = standardWallet('Generic', [{}]);
+  const { calls } = watch(connectorFor('Generic'), [wallet]);
+  change({ chains: ['solana:mainnet'] });
+  change({ accounts: [{}] });
+  assert.equal(calls.count, 0);
+  change({ accounts: [] });
+  assert.equal(calls.count, 1);
+});
+
+test('a page load with an empty wallet is not a disconnect', () => {
+  const { wallet, change } = standardWallet('Generic');
+  const { calls } = watch(connectorFor('Generic'), [wallet]);
+  change({ accounts: [] });
+  assert.equal(calls.count, 0);
+});
+
+test('only the connected wallet is watched, and not after unsubscribing', () => {
+  const mine = standardWallet('Generic', [{}]);
+  const other = standardWallet('Other', [{}]);
+  const { calls, stop } = watch(connectorFor('Generic'), [other.wallet, mine.wallet]);
+  other.change({ accounts: [] });
+  stop();
+  mine.change({ accounts: [] });
+  assert.equal(calls.count, 0);
+  assert.equal(mine.events.listenerCount('change'), 0);
+});
+
+test('wallets that Dynamic reports itself, or that are not registered, are left alone', () => {
+  const phantom = standardWallet('Phantom', [{}]);
+  const { calls } = watch(connectorFor('Phantom'), [phantom.wallet]);
+  phantom.change({ accounts: [] });
+  assert.equal(calls.count, 0);
+  watch(connectorFor('Missing'), []).stop();
+});
+
+test('WalletConnect: deleting the current session is a disconnect, another one is not', async () => {
+  const { client, connector } = walletConnect({
+    sessions: [wcSession('old'), wcSession('now')],
+    session: { topic: 'now' },
+  });
+  const { calls } = watch(connector);
+  await settle();
+  client.emit('session_delete', { topic: 'old' });
+  assert.equal(calls.count, 0);
+  client.emit('session_delete', { topic: 'now' });
+  assert.equal(calls.count, 1);
+});
+
+test('WalletConnect: after a reload the session is found by address', async () => {
+  const { client, connector } = walletConnect({
+    sessions: [wcSession('mine'), wcSession('theirs', 'Addr2')],
+  });
+  const { calls } = watch(connector);
+  await settle();
+  client.emit('session_delete', { topic: 'theirs' });
+  assert.equal(calls.count, 0);
+  client.emit('session_delete', { topic: 'mine' });
+  assert.equal(calls.count, 1);
+});
+
+test('WalletConnect: unsubscribing works before and after the client is ready', async () => {
+  const { client, connector } = walletConnect({ session: { topic: 'now' } });
+  const early = watch(connector);
+  early.stop();
+  const late = watch(connector);
+  await settle();
+  assert.equal(client.listenerCount('session_delete'), 1);
+  late.stop();
+  assert.equal(client.listenerCount('session_delete'), 0);
+});

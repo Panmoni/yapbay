@@ -4,6 +4,7 @@ import {
   useWalletConnectorEvent,
   getAuthToken,
 } from '@dynamic-labs/sdk-react-core';
+import { getWalletStandardWallets } from '@dynamic-labs/solana';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import Header from './Header';
 import Footer from './Footer';
@@ -13,6 +14,7 @@ import Container from '@/components/Shared/Container';
 import { Toaster } from 'sonner';
 import { dispatchAuthStateChange } from './utils/events';
 import { runStorageMigrations } from './utils/storageMigrations';
+import { watchWalletDisconnect } from './utils/walletDisconnect';
 
 // Boot-time: drop legacy localStorage queues with shapes incompatible
 // with the post-M3 wire contract. Idempotent (sentinel-gated).
@@ -65,15 +67,31 @@ function App() {
 
   // A disconnect made in the wallet itself. Dynamic keeps its session alive in that case, and would
   // hand the same token back on the next page load, so end the session too.
-  // Limits of the SDK: generic wallet-standard wallets never report a disconnect, WalletConnect and
-  // Phantom's mobile redirect may not, and a disconnect the SDK makes itself (a rejected wallet
-  // link) looks the same here. Ending the session can also make the wallet ask to reconnect.
-  useWalletConnectorEvent(primaryWallet?.connector, 'disconnect', () => {
+  // Limits: Phantom's mobile redirect never reports a disconnect, and a disconnect the SDK makes
+  // itself (a rejected wallet link) looks the same here. Ending the session can also make the wallet
+  // ask to reconnect.
+  const onWalletDisconnect = () => {
     clearAuthToken();
-    // Logging out can disconnect the wallet, which fires this event again for the same session.
+    // Logging out can disconnect the wallet, which reports it again for the same session.
     const token = getAuthToken();
     if (token && token !== endedToken.current) void logOut();
+  };
+  const connector = primaryWallet?.connector;
+  const address = primaryWallet?.address;
+  useWalletConnectorEvent(connector, 'disconnect', onWalletDisconnect);
+
+  // Dynamic drops the disconnects of wallet-standard and WalletConnect wallets, so listen for those
+  // directly.
+  const onWalletDisconnectRef = useRef(onWalletDisconnect);
+  useEffect(() => {
+    onWalletDisconnectRef.current = onWalletDisconnect;
   });
+  useEffect(() => {
+    if (!connector || !address) return;
+    return watchWalletDisconnect(connector, address, getWalletStandardWallets().wallets, () =>
+      onWalletDisconnectRef.current()
+    );
+  }, [connector, address]);
 
   useEffect(() => {
     if (primaryWallet) {
