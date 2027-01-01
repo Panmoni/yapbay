@@ -79,7 +79,7 @@ function watchStandardWallet(wallet: StandardWallet, onDisconnect: () => void): 
 function watchMetaMask(connector: MetaMaskConnector): Unsubscribe {
   let stopped = false;
   const attach = async () => {
-    await connector.init(); // Only waits if MetaMask has loaded already.
+    await connector.init(); // Returns at once if MetaMask has loaded already.
     if (stopped) return;
     // Use up Dynamic's one attempt first, so that it can't add a second listener later.
     connector.initEventListener();
