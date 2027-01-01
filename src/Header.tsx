@@ -26,10 +26,11 @@ import { useBlockchainService } from './hooks/useBlockchainService';
 interface HeaderProps {
   isLoggedIn: boolean;
   account: Account | null;
+  onLogOut: () => void;
 }
 
-function Header({ isLoggedIn, account }: HeaderProps) {
-  const { setShowAuthFlow, handleLogOut, primaryWallet } = useDynamicContext();
+function Header({ isLoggedIn, account, onLogOut }: HeaderProps) {
+  const { setShowAuthFlow, primaryWallet } = useDynamicContext();
   const { service: blockchainService, isConnected } = useBlockchainService();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -311,7 +312,7 @@ function Header({ isLoggedIn, account }: HeaderProps) {
                     </DropdownMenuItem>
                     <DropdownMenuItem>
                       <button
-                        onClick={handleLogOut}
+                        onClick={onLogOut}
                         className="w-full text-left text-neutral-800 hover:text-primary-700"
                       >
                         Log Out
@@ -393,7 +394,7 @@ function Header({ isLoggedIn, account }: HeaderProps) {
                 </div>
                 <div className="flex items-center justify-between py-2">
                   <button
-                    onClick={handleLogOut}
+                    onClick={onLogOut}
                     className="block w-full py-2 text-left text-neutral-800 hover:text-primary-700"
                   >
                     Log Out

@@ -12,6 +12,7 @@ import type {
 } from '../types';
 import { assertIdempotencyKey } from './idempotency';
 import { toApiError } from './errors';
+import { clearToken, isCurrentAuthorization, readStoredToken, storeToken } from './authToken';
 
 export { newIdempotencyKey } from './idempotency';
 export { ApiError, toApiError, issuesByField } from './errors';
@@ -30,7 +31,7 @@ api.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     // console.log("API Request:", config.method?.toUpperCase(), config.url);
     // Automatically add token from localStorage if available
-    const token = localStorage.getItem('jwt_token');
+    const token = readStoredToken();
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -82,6 +83,9 @@ api.interceptors.response.use(
       cfg._retried = true;
       const waitMs = (apiErr.retryAfter ?? 1) * 1000;
       await new Promise((r) => setTimeout(r, waitMs));
+      // The config still carries the token it was first sent with. Don't replay it after a logout,
+      // or as another user.
+      if (!isCurrentAuthorization(cfg.headers.Authorization)) return Promise.reject(apiErr);
       return api.request(cfg);
     }
 
@@ -113,16 +117,14 @@ api.interceptors.response.use(
   }
 );
 
-// Function to manually set the auth token (if needed elsewhere, though interceptor handles it)
-export const setAuthToken = (token: string | null) => {
-  if (token) {
-    api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-    localStorage.setItem('jwt_token', token); // Also store in localStorage
-  } else {
-    delete api.defaults.headers.common['Authorization'];
-    localStorage.removeItem('jwt_token');
-  }
-};
+/** Store the login token and send it with every request. */
+export const setAuthToken = (token: string) => storeToken(api.defaults.headers.common, token);
+
+/**
+ * Forget the login token. Call it only on a real logout or disconnect, never because the wallet is
+ * empty: the wallet is also empty for a moment on every page load.
+ */
+export const clearAuthToken = () => clearToken(api.defaults.headers.common);
 
 /**
  * Build a per-request axios config carrying the X-Network-Name header.

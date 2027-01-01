@@ -1,9 +1,13 @@
-import { useState, useEffect, lazy, Suspense } from 'react';
-import { useDynamicContext, getAuthToken } from '@dynamic-labs/sdk-react-core';
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import {
+  useDynamicContext,
+  useWalletConnectorEvent,
+  getAuthToken,
+} from '@dynamic-labs/sdk-react-core';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import Header from './Header';
 import Footer from './Footer';
-import { getAccount, setAuthToken } from './api';
+import { clearAuthToken, getAccount, setAuthToken } from './api';
 import { Account } from './api';
 import Container from '@/components/Shared/Container';
 import { Toaster } from 'sonner';
@@ -43,8 +47,33 @@ const PageLoader = () => (
 );
 
 function App() {
-  const { primaryWallet } = useDynamicContext();
+  const { primaryWallet, handleLogOut } = useDynamicContext();
   const [account, setAccount] = useState<Account | null>(null);
+  const endedToken = useRef<string | undefined>(undefined);
+
+  const logOut = async () => {
+    endedToken.current = getAuthToken();
+    // Dynamic fires `onLogout` only after a network call, so don't wait for it to drop the token.
+    clearAuthToken();
+    try {
+      await handleLogOut();
+    } catch (err) {
+      endedToken.current = undefined;
+      console.error('Failed to log out:', err);
+    }
+  };
+
+  // A disconnect made in the wallet itself. Dynamic keeps its session alive in that case, and would
+  // hand the same token back on the next page load, so end the session too.
+  // Limits of the SDK: generic wallet-standard wallets never report a disconnect, WalletConnect and
+  // Phantom's mobile redirect may not, and a disconnect the SDK makes itself (a rejected wallet
+  // link) looks the same here. Ending the session can also make the wallet ask to reconnect.
+  useWalletConnectorEvent(primaryWallet?.connector, 'disconnect', () => {
+    clearAuthToken();
+    // Logging out can disconnect the wallet, which fires this event again for the same session.
+    const token = getAuthToken();
+    if (token && token !== endedToken.current) void logOut();
+  });
 
   useEffect(() => {
     if (primaryWallet) {
@@ -76,7 +105,7 @@ function App() {
       };
       getUserData();
     } else {
-      // User has disconnected their wallet
+      // No wallet: disconnected, or the page is still loading. Don't clear the login token here.
       setAccount(null);
 
       // Dispatch event for logout as well
@@ -87,7 +116,7 @@ function App() {
   return (
     <Router>
       <div className="app">
-        <Header isLoggedIn={!!primaryWallet} account={account} />
+        <Header isLoggedIn={!!primaryWallet} account={account} onLogOut={logOut} />
         <main className="main-content">
           <Container>
             <Suspense fallback={<PageLoader />}>
